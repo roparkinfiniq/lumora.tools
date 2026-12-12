@@ -10,7 +10,7 @@ import type { PolicyLang } from "./doquarium";
 export interface HomeFeature {
   title: string;
   body: string[];
-  shot: string; // screenshot name in public/media/doquarium/{lang}/
+  shot: string; // scene name in public/media/doquarium/site/{lang}-{shot}.webp
   alt: string;
 }
 

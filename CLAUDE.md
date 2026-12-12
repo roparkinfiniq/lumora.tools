@@ -36,7 +36,7 @@
 | 도구 화면 연결 | `src/components/ToolDetailView.tsx` (도구마다 `lazy()`로 따로 불러옴) |
 | 도구 카드 아이콘 | `src/components/ToolCard.tsx`의 `TOOL_ICONS` |
 | 저널 글 | `src/data/posts/*.ts` |
-| 두쿠아리움 홈페이지 | 화면 `src/components/DoquariumView.tsx` (언어 · 제목 · 진짜 주소를 스스로 정함) · 글 **`src/data/doquariumHome.ts`** (한 · 영, 원본은 doquarium 레포 docs/14 "스토어 등록정보 문구") · 앱 화면 `public/media/doquarium/{en,ko}/*.webp` (스토어 스크린샷 6장을 720px WebP로) · 홍보 영상 `DoquariumReel.tsx` (언어마다 `public/media/doquarium-reel-{en,ko}.mp4`, 원본은 래원의 스토어 미리보기 영상 `doquarium-store-{en,ko}`) |
+| 두쿠아리움 홈페이지 | 화면 `src/components/DoquariumView.tsx` (언어 · 제목 · 진짜 주소를 스스로 정함) · 글 **`src/data/doquariumHome.ts`** (한 · 영, 원본은 doquarium 레포 docs/14 "스토어 등록정보 문구") · 그림 `public/media/doquarium/site/` (바다 바탕 · 영상 둘레 생물 · 언어마다 기능 폰 그림 6장, 만드는 곳 doquarium 레포 `design/brand/site/make_site.py`) · 홍보 영상 `DoquariumReel.tsx` (언어마다 `public/media/doquarium-reel-{en,ko}.mp4`, 원본은 래원의 스토어 미리보기 영상 `doquarium-store-{en,ko}`) |
 | 웹에서 보는 두쿠아리움 (로그인 · 할 일) | `src/doquarium-app/` (`/doquarium/app(/ko)`, App에서 `lazy()`라 그 페이지를 열 때만 Firebase를 받는다): `firebase.ts`(웹 앱 "lumora.tools web" 설정 · 구글 · 애플 로그인 · 백업 실시간 읽기 · 우편함 쪽지 넣기 · `WEB_WRITES` 스위치, 사람마다는 `MIN_APP_BUILD`) · `backup.ts`(앱 백업 `backups/{uid}`를 어항 · 할 일 · 카테고리로 읽기 + 아직 안 간 쪽지 얹어 보기 `applyNotes` + 썩음 `rotLevel`(앱 rot.dart) + 느긋 어항 반복 새로고침 `refreshRepeats`(앱 repeat_refresh.dart), 앱의 todo.dart · tank.dart · inbox_service.dart와 같게) · `DoquariumAppView.tsx`(화면 · 한영 글) · `MonthView.tsx`(월별 달력) |
 | 홈 카드의 네온 어항 그림 | `src/components/NeonTank.tsx` (화면 밖에서 멈추기는 `src/lib/usePauseOffscreen.ts`) |
 | 영상 · 큰 파일 | `public/media/` (웹용으로 줄인 것만) |
@@ -111,6 +111,7 @@
 
 | 날짜 | 결정 |
 | --- | --- |
+| 2026-12-12 | **두쿠아리움 홈페이지를 새로 디자인** (래원: "페이지 전체가 두쿠아리움 배경", "카드로 잘라 놓은 건 별로", "영상이 제일 위", "과하지 않게"): 페이지 전체에 **가만히 있는 깊은 바다 바탕 하나**(`site/bg-wide` · `bg-tall`, sticky라 스크롤해도 그대로, 푸터 앞에서 멈춤. 그래서 App 맨 바깥을 `overflow-x-hidden` → `overflow-x-clip`으로: hidden이면 sticky가 안 붙는다), 맨 위 오른쪽에 **홍보 영상 + 둘레 생물**(`hero-back` 영상 뒤 · `hero-front` 앞으로 살짝 겹침), 기능 6개는 카드 없이 **투명 바탕 폰 그림이 왼쪽 · 오른쪽 번갈아** (`site/{lang}-0N-*.webp`, 테마만 폰 대신 어항 세 장: 테마 화면 사진이 영어뿐이라). 스토어 그림 · 파노라마 띠는 뺌. 그림은 doquarium 레포 `design/brand/site/make_site.py` |
 | 2026-12-12 | 두쿠아리움 홈페이지 앱 화면을 **새 스토어 그림 v3 "이어지는 심해 파노라마"**(doquarium 레포 `design/brand/store-v3/play/{en,ko}`, 01-eat · 02-rotten · 03-rarity · 04-themes · 05-aquarium · 06-group)로 바꾸고 기능 칸에 **테마**(04-themes) 추가 (래원: 스토어와 같이 업데이트). 글: 수족관 16마리 · 어항 사진 저장 · 나누기 · 작은 친구들(새우 · 달팽이 · 아기 문어 · 정원장어), 그 밖의 기능에 반복 할 일 · 카테고리 · 마감일 (테마는 기능 칸으로 옮김) |
 | 2026-11-06 | 두쿠아리움 방침 출시 전 수정 (래원 OK): 친구에게 보이는 정보 · 96시간 예보 · 신고 내용 · 함께 쓰는 어항 약속 · EU/영국 문단 · Firebase 설치 번호. 계정 삭제 안내 "남는 것"에 입장 기록 · 공용 생물 옆 별명 · 신고 글 (앱 코드와 맞춤, 앱에서 지우게 되면 이 줄을 뺀다) |
 | 2026-10-09 | 두쿠아리움 소개 · 개인정보처리방침 · 계정 삭제 안내 페이지 (방침만 한 · 영) |
