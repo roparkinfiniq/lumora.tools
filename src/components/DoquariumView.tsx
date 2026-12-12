@@ -10,7 +10,7 @@ import StoreBadges from "./StoreBadges";
 // Doquarium official homepage: /doquarium (English) and /doquarium/ko (Korean).
 // Copy lives in src/data/doquariumHome.ts; screenshots are the store images in
 // public/media/doquarium/{en,ko}/ (from the doquarium repo's
-// design/brand/google-play/screenshots/store/, re-encoded to WebP).
+// design/brand/store-v3/play/{en,ko}/ (v3 "deep-sea panorama" 2026-12-12), re-encoded to 720px WebP).
 
 export const DOQUARIUM_PATH = "/doquarium";
 const TEAL = "#3ef2ff";
