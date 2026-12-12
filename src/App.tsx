@@ -272,7 +272,7 @@ export default function App() {
 
   return (
     <div
-      className={`min-h-screen relative overflow-x-hidden ${selectedPost ? "h-screen overflow-hidden" : ""}`}
+      className={`min-h-screen relative overflow-x-clip ${selectedPost ? "h-screen overflow-hidden" : ""}`}
     >
       {/* Modern Grid Background */}
       <div
