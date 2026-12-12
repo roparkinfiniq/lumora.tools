@@ -41,10 +41,10 @@ function Scene({ lang, shot, alt }: { lang: PolicyLang; shot: string; alt: strin
       src={`/media/doquarium/site/${lang}-${shot}.webp`}
       alt={alt}
       width={900}
-      height={1200}
+      height={1433}
       loading="lazy"
       decoding="async"
-      className="block w-full max-w-[360px] md:max-w-[460px] h-auto mx-auto"
+      className="block w-full max-w-[360px] md:max-w-[460px] h-auto mx-auto -mb-[22%]"
     />
   );
 }
