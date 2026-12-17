@@ -70,7 +70,7 @@ export interface WebFish {
   dead: boolean;
 }
 
-/** When one 🧹 cleaner was in the tank (lib/models/cleaners.dart Cleaner.boughtAt · endsAt) */
+/** When one 🧹 cleaner was in the tank (lib/models/cleaners.dart Cleaner.startsAt · goneAt) */
 export interface CrewStay {
   from: number;
   to: number;
@@ -166,14 +166,28 @@ function parseRepeat(raw: unknown): WebRepeat | undefined {
 const CLEANER_LEGACY_DAYS: Record<string, number> = { shrimp: 7, cleanerFish: 14 };
 const DAY = 24 * 3600e3;
 
+/**
+ * Cleaner.aliveAt in the app: in the tank from when it arrived (`in`: moved here
+ * or put back from the bag, else when it was bought) until it left early (`out`:
+ * to the bag, another tank or the sea) or its life ran out. Life ends `days` +
+ * `extra` days after it was bought, pushed back by the time it rested in the bag
+ * (`rest`, seconds). Older saves have none of in · out · rest (removing cleaners
+ * came 2026-10-23), so they read as before.
+ */
 function parseCrew(raw: unknown): CrewStay[] {
   const list = parseJson<Record<string, unknown>[]>(raw) ?? [];
   return list.flatMap((c) => {
     const legacy = CLEANER_LEGACY_DAYS[c?.kind as string];
-    const from = date(c?.boughtAt)?.getTime();
-    if (!legacy || from === undefined) return [];
+    const bought = date(c?.boughtAt)?.getTime();
+    if (!legacy || bought === undefined || Number.isNaN(bought)) return [];
     const days = (typeof c.days === "number" ? c.days : legacy) + (typeof c.extra === "number" ? c.extra : 0);
-    return [{ from, to: from + days * DAY }];
+    const rest = typeof c.rest === "number" ? c.rest * 1000 : 0;
+    const ends = bought + days * DAY + rest;
+    const arrived = date(c.in)?.getTime();
+    const left = date(c.out)?.getTime();
+    const from = arrived !== undefined && !Number.isNaN(arrived) ? arrived : bought;
+    const to = left !== undefined && !Number.isNaN(left) && left < ends ? left : ends;
+    return to > from ? [{ from, to }] : [];
   });
 }
 
