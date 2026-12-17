@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Volume1, Volume2, VolumeX, Play } from "lucide-react";
 
-// Doquarium promo reel (real app footage, 35s vertical), one per language:
-// the store preview videos "doquarium-store-en" / "doquarium-store-ko" (same
-// scenes and music, captions in English / Korean), re-encoded for the web
-// (720x1280, 30fps, ~1.6MB each) in public/media. Nothing downloads until the reel scrolls into view; it then
+// Doquarium promo reel (real app footage, 37s vertical), one per language:
+// promo video v2 "long" cut (doquarium repo design/brand/promo-v2/make_promo.py --cut long,
+// same scenes and music, captions in English / Korean), re-encoded for the web
+// (720x1280, 30fps, ~2.4MB each) in public/media. Nothing downloads until the reel scrolls into view; it then
 // plays muted and loops, and pauses again when scrolled away. Sound is opt-in.
 // With "reduce motion" on, it waits for a tap instead of autoplaying.
 // Sound: the file is mastered quiet for the web (about -24 LUFS). Turning sound
