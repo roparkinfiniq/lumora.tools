@@ -456,9 +456,22 @@ export function refreshRepeats(tank: WebTank, now: Date): WebTank {
 
 export const ROT_MAX = 3;
 
-/** When this to-do starts to rot: 24 hours after it was written, or the midnight after its due date */
+/**
+ * When this to-do arrived in the list (the app's Todo.arrivedAt, 1.4.0 scheduled to-dos `later-45`):
+ * a to-do written for a later day (not a repeat, showFrom set) counts from the midnight it drops in,
+ * the next midnight if showFrom carries a time, and never before it was written. Others: when written.
+ */
+export function arrivedAt(t: WebTodo): Date {
+  if (t.repeat || t.seriesId !== undefined || !t.showFrom) return t.createdAt;
+  const from = t.showFrom;
+  let drop = dayStart(from);
+  if (drop.getTime() !== from.getTime()) drop = new Date(drop.getFullYear(), drop.getMonth(), drop.getDate() + 1);
+  return drop > t.createdAt ? drop : t.createdAt;
+}
+
+/** When this to-do starts to rot: 24 hours after it arrived (written, or the day it was scheduled for), or the midnight after its due date */
 function rotStart(t: WebTodo) {
-  if (!t.dueDate) return t.createdAt.getTime() + DAY;
+  if (!t.dueDate) return arrivedAt(t).getTime() + DAY;
   return new Date(t.dueDate.getFullYear(), t.dueDate.getMonth(), t.dueDate.getDate() + 1).getTime();
 }
 
@@ -485,7 +498,7 @@ export function rotLevel(t: WebTodo, now: Date, crew: CrewStay[] = []) {
   return Math.min(ROT_MAX, 1 + rotMinutes(crew, start, now.getTime()) / (24 * 60));
 }
 
-/** Calendar days from the to-do's day (due date, or the day it was written) to today (l10n daysSince) */
+/** Calendar days from the to-do's day (due date, or the day it arrived: arrivedAt) to today (l10n daysSince) */
 export function daysSince(from: Date, now: Date) {
   return Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(from.getFullYear(), from.getMonth(), from.getDate())) / DAY);
 }

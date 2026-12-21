@@ -14,6 +14,7 @@ import {
   dayKey,
   ROT_MAX,
   daysSince,
+  arrivedAt,
   doneToday,
   rotLevel,
   isVisible,
@@ -679,10 +680,10 @@ const EXIT: Record<Leave, object> = {
   undo: { opacity: 0, height: 0, transition: { duration: 0.25 } },
 };
 
-/** The app's rot label (l10n rotAge): days counted on the calendar from the due date, or from the day it was written */
+/** The app's rot label (l10n rotAge): days counted on the calendar from the due date, or from the day it arrived (a scheduled to-do: its day) */
 function rotLabel(t: Copy, todo: WebTodo, level: number, now: Date) {
   if (Math.floor(level) < 1) return undefined;
-  const days = daysSince(todo.dueDate ?? todo.createdAt, now);
+  const days = daysSince(todo.dueDate ?? arrivedAt(todo), now);
   const age = todo.dueDate ? (days <= 1 ? t.dueYesterday : t.dueDaysAgo(days)) : days <= 1 ? t.addedYesterday : t.addedDaysAgo(days);
   return level >= ROT_MAX - 1e-6 ? `${t.rotSpoiled} · ${age}` : age;
 }
