@@ -395,15 +395,16 @@ export function applyNotes(backup: WebBackup, notes: WebNote[]): WebBackup {
 
 // ───────── 🌿 Relaxed repeats refresh (the app's lib/models/repeat_refresh.dart, docs/06 "반복 할 일") ─────────
 //
-// In a Relaxed tank a daily or weekday repeat that was missed closes by itself
-// at midnight of its next repeat day (no reward), and only today's share shows.
+// In a Relaxed tank a missed repeat (daily, weekdays or every N days alike)
+// closes at midnight (no reward) and comes back as fresh food, every day until
+// it is done (one rule for all repeats since app 1.4.0, 2026-12-22).
 // The phone does this when the app opens (RepeatRefresh.apply) and saves a new
 // backup; until then the web shows the same result, worked out when drawing.
 // Nothing is written: a web "done" note still names the same to-do id, and the
-// phone refreshes before it applies web notes, so rewards stay right. The
-// one-time "residue" pollution the phone keeps (fish_health residueAt) only
-// moves the fish's health, which the web shows as the phone last saved it.
-// 🔥 Intense tanks and every-N-days repeats keep the missed share (it rots).
+// phone refreshes before it applies web notes, so rewards stay right. The water
+// stays a little murky until any to-do is done (fish_health residueAt), which
+// only moves the fish's health, shown here as the phone last saved it.
+// 🔥 Intense tanks keep the missed share (it rots).
 
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 /** Dart's DateTime.weekday: 1 = Monday … 7 = Sunday */
@@ -421,22 +422,27 @@ function nextRepeatDay(r: WebRepeat, from: Date) {
 }
 
 /**
- * RepeatRefresh.shareDay: the day of the share this to-do shows after a
- * refresh (the latest repeat day after the missed one, up to today), or
- * undefined when there is nothing to close. A weekday repeat on a day it does
- * not repeat (Tuesday for Mon · Wed) has no next repeat day yet, so the missed
- * share stays and rots.
+ * RepeatRefresh.todayShare: a missed repeat (daily, weekdays or every N days)
+ * comes back as today's fresh food at midnight, whether or not today is a
+ * repeat day. showFrom moves only when a repeat day has passed since, or
+ * undefined when nothing was missed.
  */
-export function repeatShareDay(t: WebTodo, now: Date): Date | undefined {
+export function repeatTodayShare(t: WebTodo, now: Date): Pick<WebTodo, "showFrom" | "dueDate"> | undefined {
   const r = t.repeatRule;
-  if (!r || r.kind === "everyNDays" || t.seriesId !== undefined || !isVisible(t, now)) return undefined;
+  if (!r || t.seriesId !== undefined || !isVisible(t, now)) return undefined;
   const today = dayStart(now);
   const due = dayStart(t.dueDate ?? t.showFrom ?? today);
   if (due >= today) return undefined;
-  for (let d = today; d > due; d = addDays(d, -1)) {
-    if (nextRepeatDay(r, d).getTime() === d.getTime()) return d;
+  let showFrom = t.showFrom;
+  if (r.kind !== "everyNDays") {
+    for (let d = today; d > due; d = addDays(d, -1)) {
+      if (nextRepeatDay(r, d).getTime() === d.getTime()) {
+        showFrom = d;
+        break;
+      }
+    }
   }
-  return undefined;
+  return { showFrom, dueDate: today };
 }
 
 /** The tank as the phone shows it after RepeatRefresh.apply (the same object when nothing closes, and always in an Intense tank) */
@@ -444,10 +450,10 @@ export function refreshRepeats(tank: WebTank, now: Date): WebTank {
   if (!tank.easy) return tank;
   let changed = false;
   const todos = tank.todos.map((t) => {
-    const day = repeatShareDay(t, now);
-    if (!day) return t;
+    const share = repeatTodayShare(t, now);
+    if (!share) return t;
     changed = true;
-    return { ...t, showFrom: day, dueDate: day };
+    return { ...t, ...share };
   });
   return changed ? { ...tank, todos } : tank;
 }
