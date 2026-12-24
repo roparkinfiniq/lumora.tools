@@ -111,8 +111,17 @@ export const MIN_APP_BUILD = 19;
 /** The first build that reads due dates and category rename · delete notes (1.0.0+24). Older phones drop them silently */
 export const EDIT_MORE_BUILD = 24;
 
-/** How far ahead a due date can be, like the app's date picker (AddTodoBar.maxDueDays) */
-export const MAX_DUE_DAYS = 7;
+/**
+ * The first build whose due dates go past 7 days (1.4.0, Schedule.lastDue). An older phone silently
+ * pulls a later date back to 7 days, so the web only offers those days until the phone updates
+ */
+export const FAR_DUE_BUILD = 34;
+
+/** Due dates offered right in the list: today … +7 days. On FAR_DUE_BUILD phones a calendar goes on from there */
+export const NEAR_DUE_DAYS = 7;
+
+/** How far ahead the calendar goes (Todo.maxScheduleDays in the app) */
+export const MAX_DUE_DAYS = 365;
 
 const date = (v: unknown) => (typeof v === "string" && v ? new Date(v) : undefined);
 
