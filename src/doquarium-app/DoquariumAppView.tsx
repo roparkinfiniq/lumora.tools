@@ -8,7 +8,9 @@ import {
   MAX_TITLE,
   MIN_APP_BUILD,
   EDIT_MORE_BUILD,
+  FAR_DUE_BUILD,
   MAX_DUE_DAYS,
+  NEAR_DUE_DAYS,
   applyNotes,
   categoryColor,
   dayKey,
@@ -104,6 +106,7 @@ const COPY = {
     monthTitle: "Your month",
     dueDate: "Due date",
     noDue: "No due date",
+    pickDate: "Pick a date",
     editCategory: (name: string) => `Edit category: ${name}`,
     deleteCategory: "Delete",
     deleteCategorySure: "Delete? Its to-dos stay",
@@ -170,6 +173,7 @@ const COPY = {
     tabMonth: "월별",
     monthTitle: "한 달 기록",
     dueDate: "마감일",
+    pickDate: "날짜 고르기",
     noDue: "마감일 없음",
     editCategory: (name: string) => `카테고리 고치기: ${name}`,
     deleteCategory: "지우기",
@@ -279,7 +283,6 @@ export default function DoquariumAppView({ onBack }: { onBack: () => void }) {
   const fmt = useMemo(() => {
     const locale = lang === "ko" ? "ko-KR" : "en-US";
     return {
-      day: new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }),
       time: new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }),
     };
   }, [lang]);
@@ -304,6 +307,8 @@ export default function DoquariumAppView({ onBack }: { onBack: () => void }) {
   const canWrite = WEB_WRITES && (ready?.backup.appBuild ?? 0) >= MIN_APP_BUILD;
   // Due dates and category rename · delete need a newer app (older phones would drop those notes)
   const canEditMore = canWrite && (ready?.backup.appBuild ?? 0) >= EDIT_MORE_BUILD;
+  // Due dates past 7 days need 1.4.0 (older phones pull them back to 7 days without a word)
+  const canFarDue = canEditMore && (ready?.backup.appBuild ?? 0) >= FAR_DUE_BUILD;
   // 🌿 Relaxed tanks: a missed daily · weekday repeat shows as today's share, as the phone will after it opens (RepeatRefresh)
   const picked = shown?.tanks.find((x) => x.id === tankId) ?? shown?.tanks[0];
   const tank = picked && refreshRepeats(picked, now);
@@ -525,6 +530,7 @@ export default function DoquariumAppView({ onBack }: { onBack: () => void }) {
                   t={t}
                   category={categoryName(activeFilter ?? undefined)}
                   canDue={canEditMore}
+                  farDue={canFarDue}
                   lang={lang}
                   now={now}
                   onAdd={(title, due) => send("add", { todo: newId(), title, category: activeFilter ?? undefined, due })}
@@ -554,11 +560,12 @@ export default function DoquariumAppView({ onBack }: { onBack: () => void }) {
                         categories={categories}
                         color={categoryColor(categories, r.todo.category)}
                         canDue={canEditMore && !r.todo.repeat}
+                        farDue={canFarDue}
                         lang={lang}
                         now={now}
                         showCategory={activeFilter === null && !grouped}
                         waiting={waitingIds.has(r.todo.id)}
-                        due={r.todo.dueDate ? t.due(fmt.day.format(r.todo.dueDate)) : undefined}
+                        due={r.todo.dueDate ? t.due(dayLabel(lang, r.todo.dueDate, now)) : undefined}
                         rot={rotLabel(t, r.todo, rotLevel(r.todo, now, tank.crew), now)}
                         finishing={finishing.includes(r.todo.id)}
                         onFinish={canWrite ? () => finish(r.todo.id) : undefined}
@@ -867,6 +874,7 @@ function AddRow({
   t,
   category,
   canDue,
+  farDue,
   lang,
   now,
   onAdd,
@@ -874,6 +882,8 @@ function AddRow({
   t: Copy;
   category?: string;
   canDue: boolean;
+  /** 1.4.0+ phones: due dates past 7 days */
+  farDue: boolean;
   lang: Lang;
   now: Date;
   onAdd: (title: string, due?: string) => void;
@@ -899,7 +909,7 @@ function AddRow({
           aria-label={t.addPlaceholder}
           className="basis-full sm:basis-auto flex-1 min-w-0 h-11 px-4 rounded-xl bg-white/5 border border-white/10 focus:border-[#3ef2ff]/40 text-white placeholder:text-white/30 outline-none transition-colors"
         />
-        {canDue && <DueSelect t={t} lang={lang} now={now} value={due} onChange={setDue} />}
+        {canDue && <DueSelect t={t} lang={lang} now={now} far={farDue} value={due} onChange={setDue} />}
         <button
           type="submit"
           disabled={!title.trim()}
@@ -920,6 +930,7 @@ function TodoRow({
   categories,
   color,
   canDue,
+  farDue,
   lang,
   now,
   showCategory,
@@ -938,6 +949,8 @@ function TodoRow({
   color?: string;
   /** +24 phones, not a repeat: the edit form can change the due date */
   canDue: boolean;
+  /** 1.4.0+ phones: due dates past 7 days */
+  farDue: boolean;
   lang: Lang;
   now: Date;
   showCategory: boolean;
@@ -1004,7 +1017,7 @@ function TodoRow({
                 </option>
               ))}
             </select>
-            {canDue && <DueSelect t={t} lang={lang} now={now} value={dueDay} onChange={setDueDay} />}
+            {canDue && <DueSelect t={t} lang={lang} now={now} far={farDue} value={dueDay} onChange={setDueDay} />}
             <div className="flex-1" />
             <button
               type="button"
@@ -1100,32 +1113,75 @@ function TodoRow({
   );
 }
 
-/** "No due date", then today … +7 days (the app's picker); a due date outside that range stays as its own choice */
-function DueSelect({ t, lang, now, value, onChange }: { t: Copy; lang: Lang; now: Date; value: string; onChange: (v: string) => void }) {
-  const fmt = new Intl.DateTimeFormat(lang === "ko" ? "ko-KR" : "en-US", { month: "short", day: "numeric", weekday: "short" });
-  const days = Array.from({ length: MAX_DUE_DAYS + 1 }, (_, i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + i));
+/** "Tue, Oct 6", with the year when it isn't this year (the app's dateMaybeYear): a due date can be up to a year ahead */
+function dayLabel(lang: Lang, day: Date, now: Date) {
+  return new Intl.DateTimeFormat(lang === "ko" ? "ko-KR" : "en-US", {
+    ...(day.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),
+    month: "short",
+    day: "numeric",
+    weekday: "short",
+  }).format(day);
+}
+
+/**
+ * "No due date", then today … +7 days; a due date outside that range stays as its own choice.
+ * far (phones on 1.4.0 or newer): "Pick a date" opens the browser's calendar, up to a year ahead like the app
+ */
+function DueSelect({ t, lang, now, far, value, onChange }: { t: Copy; lang: Lang; now: Date; far: boolean; value: string; onChange: (v: string) => void }) {
+  const [picking, setPicking] = useState(false);
+  // Added, or cleared from outside: back to the plain list
+  useEffect(() => {
+    if (!value) setPicking(false);
+  }, [value]);
+  const dayAt = (i: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+  const days = Array.from({ length: NEAR_DUE_DAYS + 1 }, (_, i) => dayAt(i));
   const keys = days.map(dayKey);
+  const min = keys[0];
+  const max = dayKey(dayAt(MAX_DUE_DAYS));
+  // Typing a year by hand passes through dates like 0002-01-05: only take days the app would accept
+  const pick = (v: string) => {
+    if (v >= min && v <= max) onChange(v);
+  };
   return (
-    <label className="flex items-center gap-2 text-xs text-white/50">
+    <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 text-xs text-white/50">
       <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-      <span className="sr-only">{t.dueDate}</span>
       <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
+        value={picking ? PICK_DATE : value}
+        onChange={(e) => {
+          const v = e.target.value;
+          setPicking(v === PICK_DATE);
+          if (v !== PICK_DATE) onChange(v);
+          else if (!value) onChange(min); // the calendar starts on today, so today is what gets saved
+        }}
         aria-label={t.dueDate}
         className="h-10 px-3 rounded-xl bg-[#141417] border border-white/10 text-sm text-white outline-none"
       >
         <option value="">{t.noDue}</option>
-        {value && !keys.includes(value) && <option value={value}>{fmt.format(new Date(`${value}T00:00:00`))}</option>}
+        {value && !keys.includes(value) && <option value={value}>{dayLabel(lang, new Date(`${value}T00:00:00`), now)}</option>}
         {days.map((d, i) => (
           <option key={keys[i]} value={keys[i]}>
-            {fmt.format(d)}
+            {dayLabel(lang, d, now)}
           </option>
         ))}
+        {far && <option value={PICK_DATE}>{t.pickDate}</option>}
       </select>
-    </label>
+      {picking && (
+        <input
+          type="date"
+          min={min}
+          max={max}
+          defaultValue={value || min}
+          onChange={(e) => pick(e.target.value)}
+          aria-label={t.pickDate}
+          className="h-10 px-3 rounded-xl bg-[#141417] border border-white/10 text-sm text-white outline-none [color-scheme:dark]"
+        />
+      )}
+    </div>
   );
 }
+
+/** DueSelect's "Pick a date" row (never a date) */
+const PICK_DATE = "pick";
 
 function AppleMark() {
   return (
