@@ -112,7 +112,7 @@ export const MIN_APP_BUILD = 19;
 export const EDIT_MORE_BUILD = 24;
 
 /**
- * The first build whose due dates go past 7 days (1.4.0, Schedule.lastDue). An older phone silently
+ * The first build whose due dates go past 7 days (1.4.0, Todo.lastDueDay). An older phone silently
  * pulls a later date back to 7 days, so the web only offers those days until the phone updates
  */
 export const FAR_DUE_BUILD = 34;
