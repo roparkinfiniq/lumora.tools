@@ -22,6 +22,8 @@ export interface WebTodo {
   repeat: boolean;
   /** The repeat rule (lib/models/repeat.dart), when its kind is one the web knows */
   repeatRule?: WebRepeat;
+  /** A repeat edited "just this time" (app 1.5.0, Todo.usual `later-35`): the title the next share goes back to */
+  usualTitle?: string;
   /** Set on a repeat's "done" record (lib/models/todo.dart seriesId); the series itself has none */
   seriesId?: string;
   category?: string;
@@ -191,6 +193,12 @@ function parseCrew(raw: unknown): CrewStay[] {
   });
 }
 
+/** Todo.usual: `{title, reminder?, day}`; the app reads it only when both title and day are there */
+function parseUsual(raw: unknown): string | undefined {
+  const u = raw as Record<string, unknown> | null | undefined;
+  return typeof u?.title === "string" && typeof u.day === "string" ? u.title : undefined;
+}
+
 function parseTodos(raw: unknown): WebTodo[] {
   const list = parseJson<Record<string, unknown>[]>(raw) ?? [];
   return list
@@ -204,6 +212,7 @@ function parseTodos(raw: unknown): WebTodo[] {
       showFrom: date(t.showFrom),
       repeat: t.repeat != null,
       repeatRule: parseRepeat(t.repeat),
+      usualTitle: parseUsual(t.usual),
       seriesId: typeof t.seriesId === "string" ? t.seriesId : undefined,
       category: typeof t.category === "string" ? t.category : undefined,
       private: t.private === true,
@@ -453,7 +462,8 @@ export function refreshRepeats(tank: WebTank, now: Date): WebTank {
     const share = repeatTodayShare(t, now);
     if (!share) return t;
     changed = true;
-    return { ...t, ...share };
+    // A "just this time" edit closes with the missed share (RepeatRefresh's asUsual)
+    return { ...t, ...share, title: t.usualTitle ?? t.title, usualTitle: undefined };
   });
   return changed ? { ...tank, todos } : tank;
 }
